@@ -1,0 +1,17 @@
+{
+  "name": "行序车务",
+  "appid": "__UNI__FLEETWEB",
+  "versionName": "1.0.0",
+  "versionCode": "100",
+  "vueVersion": "3",
+  "h5": {
+    "title": "行序车务",
+    "router": {
+      "mode": "hash",
+      "base": "/"
+    }
+  },
+  "uniStatistics": {
+    "enable": false
+  }
+}

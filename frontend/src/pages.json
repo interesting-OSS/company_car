@@ -1,0 +1,9 @@
+{
+  "pages": [
+    {
+      "path": "pages/home/index",
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "行序车务" }
+    }
+  ],
+  "globalStyle": { "backgroundColor": "#f4f7fb", "navigationStyle": "custom" }
+}
