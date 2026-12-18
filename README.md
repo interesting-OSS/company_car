@@ -1,36 +1,30 @@
-# 行序车务 · company_car
+# 行序车务部署
 
-公司车辆预约管理网页版。员工用工号和密码登录，申请用车、查看派车结果、提交还车照片。管理员维护账号和车辆，处理派车、补派与还车验收。
+**环境**　Linux、Docker Compose、OpenSSL、Nginx。使用固定 IPv4 地址和对应的可信 HTTPS 证书，无需域名。
 
-## 首次部署
+## 1. 首次启动
 
-使用独立域名、HTTPS 证书和一台安装了 Docker Engine、Compose 插件、OpenSSL 及 Nginx 的 Linux 服务器。将代码放入专用目录，挂载好持久化数据盘。在含有 `compose.yaml` 的目录下执行以下命令。
+初始化脚本提示输入域名时，**直接填用户访问的 IP**，不带协议、端口或路径。
 
 ```sh
+git clone https://github.com/interesting-OSS/company_car.git
+cd company_car
 sudo sh deploy/init.sh
-sudo docker compose config --quiet
 sudo docker compose up -d --build --wait
-sudo docker compose exec web python manage.py
+sudo docker compose exec web python manage.py  # 创建首位管理员
 ```
 
-1. 初始化脚本只需输入实际域名，自动生成数据库口令并写入服务器的 `.env`。首次部署请使用空的数据目录。
-2. 在服务器终端创建首位管理员，密码需 12 至 128 位，不能为纯数字或首尾带空格。系统没有默认账号、车辆或预约。
-3. 按 [部署说明](部署说明.md) 和 [Nginx 示例](deploy/nginx.conf.example) 配置域名、证书与反向代理。确认 `/healthz` 可访问，再用管理员登录，在「账号管理」和「车辆台账」中录入正式数据。
+## 2. 配置 HTTPS
 
-## 代码与数据
+1. 在同机 Nginx 的 `http` 块中加载 [反向代理配置](deploy/nginx.conf.example)，将 `fleet.example.com` 换成上面的 IP，修改证书和私钥路径。
+2. 执行 `sudo nginx -t && sudo nginx -s reload`。对外只开放应用端口 `443`，上游保持 `127.0.0.1:8876`。
+3. 访问 `https://<IP>/healthz`，返回 `{"ok":true}` 后，打开 `https://<IP>/` 登录。
 
-| 路径 | 用途 |
-| --- | --- |
-| `frontend/src/` | uni-app、Vue 3 网页源码 |
-| `frontend/dist/build/h5/` | Docker 镜像直接使用的网页构建结果，部署时保留 |
-| `server/` | Python 3.12、Flask、SQLAlchemy 后端及管理命令 |
-| `deploy/` | 初始化、备份脚本及 Nginx 示例 |
-| `compose.yaml`、`Dockerfile` | 应用和 MySQL 8.4 的单机部署配置 |
+## 3. 后续更新
 
-数据库保存在服务器的 `data/mysql/`，还车照片保存在 `data/files/photos/`。业务数据、员工名单、证书、备份、日志和 `.env` 仅保存在受控环境中，不能提交到代码仓库。正式环境与验收环境请使用不同的数据库、数据目录和凭据。
+先备份并保留 `.env` 和 `data/`（数据库、照片）。在项目目录执行以下命令。
 
-## 更新
-
-服务器部署已包含的网页无需安装 Node.js。修改前端源码后，在开发机的 `frontend/` 下执行 `npm ci` 和 `npm run build`，检查并一并提交源码和新的 H5 构建结果。新增文件时检查 `.gitignore`、`.dockerignore` 和 Dockerfile 的复制清单。
-
-更新前按[备份与恢复](部署说明.md#备份与恢复)备份。保留原服务器的 `.env` 和 `data/`，更新代码后执行 `sudo docker compose up -d --build --wait`。已有系统无需重新初始化管理员。
+```sh
+git pull --ff-only
+sudo docker compose up -d --build --wait
+```
